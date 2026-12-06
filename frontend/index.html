@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Cable Health Monitor - AI Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-left: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-indicator.online {
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .status-indicator.offline {
+            background: #ef4444;
+            box-shadow: 0 0 10px #ef4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4b5563;
+            font-weight: 600;
+        }
+
+        .form-group input[type="number"],
+        .form-group input[type="file"] {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .slider-container {
+            margin-bottom: 10px;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #e5e7eb;
+            outline: none;
+            transition: opacity 0.2s;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            background: #764ba2;
+        }
+
+        .slider-value {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result-card {
+            margin-top: 20px;
+            padding: 25px;
+            border-radius: 15px;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-card.normal {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .result-card.fault {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .result-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .result-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .result-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .result-item label {
+            display: block;
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+
+        .result-item value {
+            font-size: 1.3rem;
+            font-weight: 700;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .icon {
+            font-size: 1.5rem;
+        }
+
+        .error {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            border-left: 4px solid #ef4444;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .info-box {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .info-box h3 {
+            color: #667eea;
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .info-box p {
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        .vibration-toggle {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px;
+            background: #f3f4f6;
+            border-radius: 10px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.4s;
+            border-radius: 30px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(30px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🔌 Smart Cable Health Monitor</h1>
+            <p>AI-Enabled IoT Fault Detection System</p>
+            <p style="margin-top: 10px;">
+                API Status: <span id="apiStatus">Checking...</span>
+                <span class="status-indicator" id="statusIndicator"></span>
+            </p>
+        </div>
+
+        <!-- Info Grid -->
+        <div class="info-grid">
+            <div class="info-box">
+                <h3>99.84%</h3>
+                <p>Sensor Accuracy</p>
+            </div>
+            <div class="info-box">
+                <h3>100%</h3>
+                <p>Image Accuracy</p>
+            </div>
+            <div class="info-box">
+                <h3>100%</h3>
+                <p>Fusion Accuracy</p>
+            </div>
+            <div class="info-box">
+                <h3>&lt;100ms</h3>
+                <p>Response Time</p>
+            </div>
+        </div>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Sensor Input Card -->
+            <div class="card">
+                <h2><span class="icon">📊</span> Sensor Data Input</h2>
+                
+                <div class="form-group">
+                    <label for="temperature">Temperature (°C)</label>
+                    <input type="range" id="temperature" class="slider" min="0" max="120" value="25" step="0.1">
+                    <div class="slider-value">
+                        <span>0°C</span>
+                        <span id="tempValue">25°C</span>
+                        <span>120°C</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="humidity">Humidity (%)</label>
+                    <input type="range" id="humidity" class="slider" min="0" max="100" value="60" step="0.1">
+                    <div class="slider-value">
+                        <span>0%</span>
+                        <span id="humidValue">60%</span>
+                        <span>100%</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="current">Current (A)</label>
+                    <input type="range" id="current" class="slider" min="0" max="20" value="5" step="0.1">
+                    <div class="slider-value">
+                        <span>0A</span>
+                        <span id="currentValue">5A</span>
+                        <span>20A</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Vibration Detection</label>
+                    <div class="vibration-toggle">
+                        <label class="toggle-switch">
+                            <input type="checkbox" id="vibration">
+                            <span class="toggle-slider"></span>
+                        </label>
+                        <span id="vibrationLabel">No Vibration</span>
+                    </div>
+                </div>
+
+                <button class="btn" onclick="predictSensor()">
+                    <span id="sensorBtnText">🔍 Analyze Cable Health</span>
+                </button>
+
+                <div id="sensorResult"></div>
+            </div>
+
+            <!-- Image Upload Card -->
+            <div class="card">
+                <h2><span class="icon">🖼️</span> Thermal Image Analysis</h2>
+                
+                <div class="form-group">
+                    <label for="thermalImage">Upload Thermal Image</label>
+                    <input type="file" id="thermalImage" accept="image/*" onchange="previewImage(this)">
+                </div>
+
+                <div id="imagePreview" style="margin: 20px 0; text-align: center;"></div>
+
+                <div class="form-group">
+                    <label>Or use sample image path:</label>
+                    <input type="text" id="imagePath" placeholder="data/images_labeled/fault/FLIR4512.jpg" style="padding: 12px; border: 2px solid #e5e7eb; border-radius: 10px; width: 100%;">
+                </div>
+
+                <button class="btn" onclick="predictImage()">
+                    <span id="imageBtnText">🔍 Analyze Thermal Image</span>
+                </button>
+
+                <div id="imageResult"></div>
+            </div>
+        </div>
+
+        <!-- Preset Tests -->
+        <div class="card">
+            <h2><span class="icon">⚡</span> Quick Test Scenarios</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 20px;">
+                <button class="btn" onclick="loadPreset('normal')" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+                    ✅ Normal Cable
+                </button>
+                <button class="btn" onclick="loadPreset('highTemp')" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+                    🌡️ High Temperature
+                </button>
+                <button class="btn" onclick="loadPreset('highCurrent')" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);">
+                    ⚡ High Current
+                </button>
+                <button class="btn" onclick="loadPreset('critical')" style="background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 100%);">
+                    🚨 Critical Fault
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        // Check API status on load
+        async function checkAPIStatus() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                document.getElementById('apiStatus').textContent = 'Online';
+                document.getElementById('statusIndicator').className = 'status-indicator online';
+            } catch (error) {
+                document.getElementById('apiStatus').textContent = 'Offline';
+                document.getElementById('statusIndicator').className = 'status-indicator offline';
+            }
+        }
+
+        // Update slider values
+        document.getElementById('temperature').oninput = function() {
+            document.getElementById('tempValue').textContent = this.value + '°C';
+        };
+        document.getElementById('humidity').oninput = function() {
+            document.getElementById('humidValue').textContent = this.value + '%';
+        };
+        document.getElementById('current').oninput = function() {
+            document.getElementById('currentValue').textContent = this.value + 'A';
+        };
+        document.getElementById('vibration').onchange = function() {
+            document.getElementById('vibrationLabel').textContent = this.checked ? 'Vibration Detected' : 'No Vibration';
+        };
+
+        // Predict from sensor data
+        async function predictSensor() {
+            const btn = document.getElementById('sensorBtnText');
+            btn.innerHTML = '<span class="loading"></span> Analyzing...';
+            
+            const data = {
+                temperature: parseFloat(document.getElementById('temperature').value),
+                humidity: parseFloat(document.getElementById('humidity').value),
+                current: parseFloat(document.getElementById('current').value),
+                vibration: document.getElementById('vibration').checked ? 1 : 0
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/predict-sensors`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                displayResult('sensorResult', result);
+            } catch (error) {
+                document.getElementById('sensorResult').innerHTML = `<div class="error">❌ Error: ${error.message}<br>Make sure API server is running: python api/app.py</div>`;
+            } finally {
+                btn.innerHTML = '🔍 Analyze Cable Health';
+            }
+        }
+
+        // Predict from image
+        async function predictImage() {
+            const btn = document.getElementById('imageBtnText');
+            btn.innerHTML = '<span class="loading"></span> Analyzing...';
+            
+            const imagePath = document.getElementById('imagePath').value || 'data/images_labeled/fault/FLIR4512.jpg';
+            const temp = parseFloat(document.getElementById('temperature').value);
+            const humid = parseFloat(document.getElementById('humidity').value);
+            const curr = parseFloat(document.getElementById('current').value);
+            const vib = document.getElementById('vibration').checked ? 1 : 0;
+
+            const data = {
+                image_path: imagePath,
+                temperature: temp,
+                humidity: humid,
+                current: curr,
+                vibration: vib
+            };
+
+            try {
+                const response = await fetch(`${API_URL}/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+                displayResult('imageResult', result);
+            } catch (error) {
+                document.getElementById('imageResult').innerHTML = `<div class="error">❌ Error: ${error.message}<br>Make sure API server is running: python api/app.py</div>`;
+            } finally {
+                btn.innerHTML = '🔍 Analyze Thermal Image';
+            }
+        }
+
+        // Display result
+        function displayResult(elementId, result) {
+            const status = result.label || result.status;
+            const confidence = result.confidence * 100;
+            const faultProb = result.fault_probability * 100;
+            
+            const resultClass = status === 'FAULT' ? 'fault' : 'normal';
+            const icon = status === 'FAULT' ? '🚨' : '✅';
+            
+            const html = `
+                <div class="result-card ${resultClass}">
+                    <div class="result-title">${icon} ${status}</div>
+                    <div class="result-details">
+                        <div class="result-item">
+                            <label>Confidence</label>
+                            <value>${confidence.toFixed(1)}%</value>
+                        </div>
+                        <div class="result-item">
+                            <label>Fault Probability</label>
+                            <value>${faultProb.toFixed(1)}%</value>
+                        </div>
+                        ${result.risk_level ? `
+                        <div class="result-item">
+                            <label>Risk Level</label>
+                            <value>${result.risk_level}</value>
+                        </div>
+                        <div class="result-item">
+                            <label>Mode</label>
+                            <value>${result.mode || 'N/A'}</value>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById(elementId).innerHTML = html;
+        }
+
+        // Load preset values
+        function loadPreset(type) {
+            const presets = {
+                normal: { temp: 25, humid: 60, current: 5, vibration: false },
+                highTemp: { temp: 85, humid: 45, current: 8, vibration: false },
+                highCurrent: { temp: 55, humid: 50, current: 14, vibration: true },
+                critical: { temp: 95, humid: 35, current: 16, vibration: true }
+            };
+
+            const preset = presets[type];
+            document.getElementById('temperature').value = preset.temp;
+            document.getElementById('tempValue').textContent = preset.temp + '°C';
+            document.getElementById('humidity').value = preset.humid;
+            document.getElementById('humidValue').textContent = preset.humid + '%';
+            document.getElementById('current').value = preset.current;
+            document.getElementById('currentValue').textContent = preset.current + 'A';
+            document.getElementById('vibration').checked = preset.vibration;
+            document.getElementById('vibrationLabel').textContent = preset.vibration ? 'Vibration Detected' : 'No Vibration';
+
+            // Auto-predict
+            setTimeout(() => predictSensor(), 500);
+        }
+
+        // Preview uploaded image
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('imagePreview').innerHTML = 
+                        `<img src="${e.target.result}" style="max-width: 100%; max-height: 300px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.2);">`;
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // Initialize
+        checkAPIStatus();
+        setInterval(checkAPIStatus, 30000); // Check every 30 seconds
+    </script>
+</body>
+</html>

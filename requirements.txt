@@ -1,0 +1,21 @@
+# Core ML Libraries
+tensorflow
+scikit-learn
+numpy
+pandas
+pillow
+
+# API Framework
+fastapi
+uvicorn
+python-multipart
+
+# Utilities
+joblib
+matplotlib
+seaborn
+opencv-python
+
+# Training & Validation
+tensorboard
+scikit-plot

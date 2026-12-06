@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cable Health Monitor - Live Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1d2e;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 30px;
+            background: #252b42;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-subtitle {
+            color: #8b92a7;
+            font-size: 0.9rem;
+            margin-top: 5px;
+        }
+
+        .status-badge {
+            padding: 8px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .panel {
+            background: #252b42;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #3a4158;
+        }
+
+        .panel-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .panel-subtitle {
+            font-size: 0.85rem;
+            color: #8b92a7;
+        }
+
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .sensor-card {
+            background: #1a1d2e;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .sensor-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .sensor-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .sensor-label {
+            color: #8b92a7;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+
+        .sensor-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .sensor-unit {
+            font-size: 1rem;
+            color: #667eea;
+        }
+
+        .sensor-status {
+            font-size: 0.75rem;
+            padding: 4px 12px;
+            border-radius: 15px;
+            display: inline-block;
+            margin-top: 8px;
+        }
+
+        .sensor-status.normal {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .sensor-status.warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .sensor-status.critical {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .thermal-display {
+            background: #1a1d2e;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .thermal-placeholder {
+            color: #8b92a7;
+            font-size: 0.9rem;
+        }
+
+        .thermal-status {
+            display: inline-block;
+            padding: 6px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            margin-top: 10px;
+        }
+
+        .thermal-status.live {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .history-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .history-item {
+            background: #1a1d2e;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 12px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            border-left: 4px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            background: #252b42;
+        }
+
+        .history-item.fault {
+            border-left-color: #ef4444;
+        }
+
+        .history-item.normal {
+            border-left-color: #10b981;
+        }
+
+        .history-icon {
+            font-size: 1.5rem;
+        }
+
+        .history-content {
+            flex: 1;
+        }
+
+        .history-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .history-time {
+            font-size: 0.8rem;
+            color: #8b92a7;
+        }
+
+        .history-details {
+            font-size: 0.85rem;
+            color: #8b92a7;
+            margin-top: 5px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #252b42;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            min-width: 350px;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            border-left: 4px solid #ef4444;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .notification-title {
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #ef4444;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            color: #8b92a7;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .notification-close:hover {
+            background: #1a1d2e;
+            color: #fff;
+        }
+
+        .notification-body {
+            color: #e0e0e0;
+            line-height: 1.5;
+        }
+
+        .system-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .info-card {
+            background: #1a1d2e;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .info-label {
+            color: #8b92a7;
+            font-size: 0.8rem;
+            margin-bottom: 8px;
+        }
+
+        .info-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .timestamp {
+            color: #8b92a7;
+            font-size: 0.85rem;
+            text-align: right;
+        }
+
+        .full-width {
+            grid-column: span 2;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1a1d2e;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #764ba2;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full-width {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header -->
+    <div class="header">
+        <div>
+            <h1>⚡ Cable Health Monitor</h1>
+            <div class="header-subtitle">AI-Powered Real-Time Fault Detection & Thermal Analysis</div>
+        </div>
+        <div class="status-badge">
+            <div class="status-dot"></div>
+            <span id="connectionStatus">Live</span>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div class="dashboard-grid">
+        <!-- System Information Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">System Information</div>
+                    <div class="panel-subtitle">Real-time health status</div>
+                </div>
+            </div>
+            <div class="system-info-grid">
+                <div class="info-card">
+                    <div class="info-label">System Status</div>
+                    <div class="info-value" id="systemStatus">ONLINE</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">H2 Sensor</div>
+                    <div class="info-value" id="h2Sensor">0 PPM</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Smoke Sensor</div>
+                    <div class="info-value" id="smokeSensor">2.5</div>
+                </div>
+                <div class="info-card">
+                    <div class="info-label">Hall Sensor</div>
+                    <div class="info-value" id="hallSensor">N/A</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Thermal Image Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">Live Thermal Image</div>
+                    <div class="panel-subtitle">Latest thermal feed (5s cycle)</div>
+                </div>
+                <div class="thermal-status live">● Live</div>
+            </div>
+            <div class="thermal-display">
+                <div class="thermal-placeholder">
+                    📷<br>
+                    Waiting for thermal image...
+                </div>
+            </div>
+        </div>
+
+        <!-- ESP32 Sensor Data Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">ESP32 Sensor Data</div>
+                    <div class="panel-subtitle">Real-time measurements from ESP32</div>
+                </div>
+                <div class="timestamp" id="lastUpdate">Updated: --:--:--</div>
+            </div>
+            <div class="sensor-grid">
+                <div class="sensor-card">
+                    <div class="sensor-icon">🌡️</div>
+                    <div class="sensor-label">Temperature</div>
+                    <div class="sensor-value">
+                        <span id="temperature">--</span>
+                        <span class="sensor-unit">°C</span>
+                    </div>
+                    <div class="sensor-status normal" id="tempStatus">Normal</div>
+                </div>
+
+                <div class="sensor-card">
+                    <div class="sensor-icon">💧</div>
+                    <div class="sensor-label">Humidity</div>
+                    <div class="sensor-value">
+                        <span id="humidity">--</span>
+                        <span class="sensor-unit">%</span>
+                    </div>
+                    <div class="sensor-status normal" id="humidStatus">Normal</div>
+                </div>
+
+                <div class="sensor-card">
+                    <div class="sensor-icon">⚡</div>
+                    <div class="sensor-label">Current</div>
+                    <div class="sensor-value">
+                        <span id="current">--</span>
+                        <span class="sensor-unit">A</span>
+                    </div>
+                    <div class="sensor-status normal" id="currentStatus">Normal</div>
+                </div>
+
+                <div class="sensor-card">
+                    <div class="sensor-icon">📊</div>
+                    <div class="sensor-label">Vibration</div>
+                    <div class="sensor-value">
+                        <span id="vibration">--</span>
+                        <span class="sensor-unit"></span>
+                    </div>
+                    <div class="sensor-status normal" id="vibrationStatus">Normal</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detection History Panel -->
+        <div class="panel">
+            <div class="panel-header">
+                <div>
+                    <div class="panel-title">Detection History</div>
+                    <div class="panel-subtitle">Recent anomaly detections</div>
+                </div>
+            </div>
+            <div class="history-list" id="historyList">
+                <div style="text-align: center; color: #8b92a7; padding: 40px;">
+                    ℹ️ No detections yet. Waiting for ML model to generate data...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div class="notification" id="notification">
+        <div class="notification-header">
+            <div class="notification-title">
+                <span>🚨</span>
+                <span>FAULT DETECTED!</span>
+            </div>
+            <button class="notification-close" onclick="closeNotification()">×</button>
+        </div>
+        <div class="notification-body" id="notificationBody">
+            Anomaly detected in cable system. Immediate attention required.
+     <script>
+        const API_URL = 'http://localhost:8000';
+        let detectionHistory = [];
+        let lastNotificationTime = 0;
+        let lastFaultTimestamp = null;
+        const NOTIFICATION_COOLDOWN = 10000; // 10 seconds between notifications
+
+        // Update sensor data and history from FastAPI
+        async function updateDashboard() {
+            try {
+                const response = await fetch(`${API_URL}/live-data`);
+                if (!response.ok) throw new Error('Network response was not ok');
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    document.getElementById('connectionStatus').textContent = 'Live';
+                    document.getElementById('connectionStatus').parentElement.querySelector('.status-dot').style.background = '#10b981';
+                    
+                    const sensorData = data.sensor_data;
+                    
+                    // Update main metrics
+                    if (sensorData.temperature !== undefined) {
+                        document.getElementById('temperature').textContent = sensorData.temperature.toFixed(1);
+                        updateSensorStatus('tempStatus', sensorData.temperature, 70);
+                    }
+                    
+                    if (sensorData.humidity !== undefined) {
+                        document.getElementById('humidity').textContent = sensorData.humidity.toFixed(1);
+                        updateSensorStatus('humidStatus', sensorData.humidity, 80, true);
+                    }
+                    
+                    if (sensorData.current !== undefined) {
+                        document.getElementById('current').textContent = sensorData.current.toFixed(2);
+                        updateSensorStatus('currentStatus', sensorData.current, 10);
+                    }
+                    
+                    if (sensorData.vibration !== undefined) {
+                        const isVibrating = sensorData.vibration === 1 || sensorData.vibration === true;
+                        document.getElementById('vibration').textContent = isVibrating ? 'Detected' : 'None';
+                        const vibStatus = document.getElementById('vibrationStatus');
+                        vibStatus.textContent = isVibrating ? 'Detected' : 'Normal';
+                        vibStatus.className = isVibrating ? 'sensor-status warning' : 'sensor-status normal';
+                    }
+
+                    // Update timestamp
+                    if (sensorData.timestamp) {
+                        const date = new Date(sensorData.timestamp);
+                        document.getElementById('lastUpdate').textContent = `Updated: ${date.toLocaleTimeString()}`;
+                    }
+
+                    // Update other sensors if available in the model (extensible)
+                    if (sensorData.h2 !== undefined) document.getElementById('h2Sensor').textContent = `${sensorData.h2} PPM`;
+                    if (sensorData.smoke !== undefined) document.getElementById('smokeSensor').textContent = sensorData.smoke.toFixed(1);
+                    if (sensorData.hall !== undefined) document.getElementById('hallSensor').textContent = sensorData.hall;
+
+                    // Update history
+                    if (data.detection_history) {
+                        detectionHistory = data.detection_history.map(item => ({
+                            timestamp: new Date(item.timestamp),
+                            label: item.label,
+                            confidence: item.confidence,
+                            faultProbability: item.fault_probability,
+                            sensorData: {
+                                temperature: item.sensor_data.temperature,
+                                humidity: item.sensor_data.humidity,
+                                current: item.sensor_data.current,
+                                vibration: item.sensor_data.vibration
+                            }
+                        }));
+                        updateHistoryDisplay();
+                    }
+
+                    // Check for new faults to notify
+                    if (sensorData.prediction && sensorData.prediction.label === 'FAULT') {
+                        const faultTimestamp = sensorData.timestamp;
+                        if (faultTimestamp !== lastFaultTimestamp) {
+                            showNotification(sensorData.prediction, sensorData);
+                            lastFaultTimestamp = faultTimestamp;
+                        }
+                    }
+                }
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+                document.getElementById('connectionStatus').textContent = 'Offline';
+                document.getElementById('connectionStatus').parentElement.querySelector('.status-dot').style.background = '#ef4444';
+            }
+        }
+
+        // Update sensor status colors
+        function updateSensorStatus(elementId, value, threshold, inverse = false) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+            
+            const isWarning = inverse ? (value < threshold) : (value > threshold);
+            const isCritical = inverse ? (value < threshold * 0.7) : (value > threshold * 1.2);
+
+            if (isCritical) {
+                element.textContent = 'Critical';
+                element.className = 'sensor-status critical';
+            } else if (isWarning) {
+                element.textContent = 'Warning';
+                element.className = 'sensor-status warning';
+            } else {
+                element.textContent = 'Normal';
+                element.className = 'sensor-status normal';
+            }
+        }
+
+        // Update history display
+        function updateHistoryDisplay() {
+            const historyList = document.getElementById('historyList');
+
+            if (detectionHistory.length === 0) {
+                historyList.innerHTML = `
+                    <div style="text-align: center; color: #8b92a7; padding: 40px;">
+                        ℹ️ No detections yet. Waiting for sensor data...
+                    </div>
+                `;
+                return;
+            }
+
+            historyList.innerHTML = detectionHistory.map(item => `
+                <div class="history-item ${item.label.toLowerCase()}">
+                    <div class="history-icon">${item.label === 'FAULT' ? '🚨' : '✅'}</div>
+                    <div class="history-content">
+                        <div class="history-title">${item.label} Detected</div>
+                        <div class="history-time">${item.timestamp.toLocaleTimeString()}</div>
+                        <div class="history-details">
+                            Confidence: ${item.confidence.toFixed(1)}% | 
+                            Temp: ${item.sensorData.temperature.toFixed(1)}°C | 
+                            Current: ${item.sensorData.current.toFixed(2)}A
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Show notification
+        function showNotification(prediction, sensorData) {
+            const now = Date.now();
+            if (now - lastNotificationTime < NOTIFICATION_COOLDOWN) {
+                return;
+            }
+            lastNotificationTime = now;
+
+            const notification = document.getElementById('notification');
+            const body = document.getElementById('notificationBody');
+
+            body.innerHTML = `
+                <strong>⚠️ Anomaly Detected in Cable System</strong><br><br>
+                <strong>Label:</strong> ${prediction.label}<br>
+                <strong>Confidence:</strong> ${prediction.confidence.toFixed(1)}%<br>
+                <strong>Temperature:</strong> ${sensorData.temperature.toFixed(1)}°C<br>
+                <strong>Current:</strong> ${sensorData.current.toFixed(2)}A<br><br>
+                Immediate attention required!
+            `;
+
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 8000);
+
+            try {
+                const audio = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACBhYqFbF1fdJivrJBhNjVgodDbq2EcBj+a2/LDciUFLIHO8tiJNwgZaLvt559NEAxQp+PwtmMcBjiR1/LMeSwFJHfH8N2QQAoUXrTp66hVFApGn+DyvmwhBTGH0fPTgjMGHm7A7+OZSA0PVqzn7a1aGAg+mtv0xXEkBSl+zPLaizsIGGS57OihUBALTKXh8bllHAU2jtT1zoY2Bhxqvu7mnUwPEVOp5O+rXBgIOJrd9MJuIwUngcnx2YU6BxlluOnpoU8NDBCl4O+3aRsFNoLS9cqANwYcab3u550xDw9Srey7ZBkIOZve9MFuJgUmfsnx24k9CBhivOztolAPDCSh4PG5aRwFNYDR8ciANgYZZ73t5JtNDg5RrOzwrGIYBTec3PTCbyEFJH3J8tuLPwgWYrvm7qRRDQsjouDwtmgcBTOB0fTJhjQGF2S+7eSaSQ4PUbDt8K9hGQQ3m93zw3AjBSJ9yPLajz0JFl+45u2kTw0LI6Lf8bdoHQQzgdH0yoY1Bhdjvu3kmEgPD1Gw7fCxYRgFN5zd88RxIwUifcjy2Y4+BxZfuObtpVANCiOi3vG4aRwEM4HR9cmGNgYWZL/u45pKDg5Pr+zwsWEZBDab3PTEcSMFInyI8tmOPwcVXrjm7qZRDgojo9/xuGgbBDKB0fXKhzYGFmS/7uObSg0OTq/t8bRiGQQ2nN3zw3AiBSJ8iPLZjz4HFV645u6mUQ4KIqPf8rloHAQygNH1zIY1BhZjv+7km0oPDk6v7fC0YhkENZzd88NuIgUifIjy2Y8+BxVeuubup1IOCiKj3/K5aBsEMoDR9cyHNQYWZL/u5JtKDw5Or+3wtGIZBTae3fPDbSEEInyH8tuPPgcUXbvm7qdTDgkio9/yu2kbBDKA0fbOhzYGFWS/7uSbSg8OTq/s8bRhGAU2nt30w24hBCJ8h/Lbkz4GFGC75++mUg0JIqPf8rxpGwQxf9H2zog2BhVkv+7km0oPDU6w7fC0YhkFNprfzcJrIQQjfIfy25A+BhRguuXwplENCSKi3/K8ahsEMX/R9s6INgYUZr/u5JxLDw1NsO3wtGEYBTaa3/PDbSEEInyH8tuQPgYUXrrl76VSDQ0io9/yvGsbBDF/0fbOhzUFFWa/7uWcSw8NTbDs8LJhGAU1md7zw24iBCN8h/Lbkz8FE167pO6nUw0LI6Pf8rxrGwQxfdL2zok2BRRlwO7lnEsQDcxwXsQzAAAAAAAAAAAAAAAAAAAAAA==');
+                audio.play().catch(() => { });
+            } catch (e) {}
+        }
+
+        function closeNotification() {
+            document.getElementById('notification').classList.remove('show');
+        }
+
+        // Initialize and start monitoring
+        async function initialize() {
+            try {
+                const response = await fetch(`${API_URL}/health`);
+                if (response.ok) {
+                    document.getElementById('connectionStatus').textContent = 'Live';
+                }
+            } catch (error) {
+                document.getElementById('connectionStatus').textContent = 'Offline';
+            }
+
+            // Start loop
+            updateDashboard();
+            setInterval(updateDashboard, 3000);
+        }
+
+        window.addEventListener('load', initialize);
+    </script>
+</body>
+
+</html>
