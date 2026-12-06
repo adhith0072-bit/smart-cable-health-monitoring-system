@@ -6,3 +6,11 @@ data/uploads/
 models/*.h5
 data/images/
 .env
+.snapshots/
+SUCCESS.md
+SYSTEM_COMPLETE.md
+PROJECT_DELIVERY.md
+PRESENTATION_NOTES.md
+IMAGE_TRAINING_OPTIONS.md
+DIAGRAM_SUMMARY.md
+LIVE_SYSTEM_SUMMARY.md
